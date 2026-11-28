@@ -52,6 +52,7 @@
           - python3-opencv        # camera / dataset
           - python3-yaml
           - libturbojpeg0-dev     # PyTurboJPEG 런타임 라이브러리
+          - python3-jsonschema
         state: present
         update_cache: true
       tags: [runtime]
