@@ -1,5 +1,5 @@
 ---
-- import_playbook: ssh_build_known_hosts.yml
+- import_playbook: ssh_collect_known_hosts.yml
 - import_playbook: ssh_authorized_key.yml
 
 - name: Enables SSH connections between control host to the participating hosts
