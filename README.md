@@ -52,20 +52,26 @@ ansible-task <task-yml-file>
 ```
 
 ## Samba를 통해 디렉토리 공유하기
-#### 1. 디렉토리를 공개할 호스트에서 samba를 설치한다.
+#### 1. 디렉토리를 공개할 호스트에 samba를 설치하고, 홈 디렉토리를 공유한다.
 ```
-ansible-playbook -i hosts samba/install_samba.yml -K
+ansible-playbook -i hosts playbooks/linux/samba/add_samba_client_share.yml -K -e samba_password=<passwd>
 ```
-#### 2. 해당 호스트에 Samba client를 생성한다. (필요한 경우만)
-```
-ansible-playbook -i hosts samba/add_samba_user.yml -K
-```
-이때 samba client는 해당 linux 계정의 사용자 계정과 관계가 전혀 없고, 원격에서 samba를 통해 접속할 때만 사용하는 client이다.
+- 접속 계정을 samba client로 등록하고, 그 홈 디렉토리를 `home`이라는 이름으로 공유한다.
+- 인벤토리에 `ansible_password`가 있으면 `samba_password`는 생략할 수 있다.
+- WSL이 아닌 호스트에서는 `install_basic_apps.yml`이 이 과정을 함께 수행한다.
 
-#### 3. 해당 호스트의 특정 디렉토리를 공유로 설정한다.
+#### 2. 해당 호스트에 Samba client를 추가한다. (필요한 경우만)
+해당 호스트에서 직접 실행한다.
 ```
-ansible-playbook -i hosts samba/add_samba_share.yml -K
+sudo smbpasswd -a <user>
 ```
-- 'Share name': Publish할 디렉토리에 부여할 식별자.
-- 'Path to the share directory': 공개할 디렉토리 경로명.
-- 'Samba client user id': 공개된 디렉토리에 접속할 samba client id.
+- `<user>`는 해당 호스트에 이미 있는 linux 계정이어야 한다. 단, samba 비밀번호는 linux 계정의 비밀번호와 별개이다.
+- 이미 등록된 client에 실행하면 samba 비밀번호가 변경된다.
+
+#### 3. 해당 호스트의 다른 디렉토리를 공유로 추가한다. (필요한 경우만)
+```
+ansible-playbook -i hosts playbooks/linux/samba/add_samba_share.yml -K -e share_name=<name> -e share_path=<path> -e samba_client=<user>
+```
+- `share_name`: Publish할 디렉토리에 부여할 식별자. 이미 있는 이름을 쓰면 기존 공유 설정을 덮어쓴다. (기본값: `home`)
+- `share_path`: 공개할 디렉토리 경로명. (기본값: 접속 계정의 홈 디렉토리)
+- `samba_client`: 공개된 디렉토리에 접속할 samba client id. (기본값: 접속 계정)
