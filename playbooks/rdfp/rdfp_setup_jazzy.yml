@@ -93,7 +93,7 @@
           - mcap-ros2-support
           - "pydantic>=2"
           - "psycopg[binary]>=3"
-          - PyTurboJPEG
+          - "PyTurboJPEG<2"       # 2.x 는 libjpeg-turbo 3.0+ 필요 (noble 은 2.1.5)
           # PyTurboJPEG 은 numpy 를 버전 제한 없이 요구한다. 위 apt task 가
           # python3-numpy(1.26.4) 를 먼저 설치하고 venv 가 --system-site-packages
           # 이므로 보통은 pip 이 "already satisfied" 로 넘어가지만, apt numpy 가
@@ -103,6 +103,7 @@
           # apt numpy 1.26 을 가려버리고, numpy 1.x ABI 로 빌드된 cv_bridge /
           # tf_transformations 가 런타임에 깨진다. 이 제약으로 결과를 고정한다.
           - "numpy<2"
+          - av                    # PyAV (FFmpeg 바인딩)
           - fastapi               # REST API 서버
           - uvicorn               # fastapi 를 구동하는 ASGI 서버
         state: present
@@ -121,7 +122,7 @@
         cmd: >-
           {{ rdfp_venv_dir }}/bin/python -c
           "import numpy, cv2, yaml, mcap, mcap_ros2, pydantic, psycopg,
-          turbojpeg, fastapi, uvicorn;
+          turbojpeg, av, fastapi, uvicorn;
           assert numpy.__version__.startswith('1.'), numpy.__version__;
           assert pydantic.VERSION.startswith('2.'), pydantic.VERSION"
       become: false

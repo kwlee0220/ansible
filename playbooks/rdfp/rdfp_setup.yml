@@ -64,7 +64,8 @@
           - mcap-ros2-support
           - "pydantic>=2"
           - "psycopg[binary]>=3"
-          - PyTurboJPEG
+          - "PyTurboJPEG<2"       # 2.x 는 libjpeg-turbo 3.0+ 필요 (jammy 는 2.1.2)
+          - av                    # PyAV (FFmpeg 바인딩)
           - fastapi               # REST API 서버
           - uvicorn               # fastapi 를 구동하는 ASGI 서버
         state: present
