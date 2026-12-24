@@ -1,4 +1,27 @@
 ---
+# password_hash 필터는 대상 호스트가 아니라 ansible 을 실행하는 이 컴퓨터에서
+# 동작하며 passlib 이 필요하다. ansible 패키지는 이를 함께 설치하지 않는다.
+- name: Install python3-passlib on the control host
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    # 이미 있으면 control host 의 sudo 권한을 요구하지 않도록 먼저 확인한다.
+    - name: Check whether passlib is available
+      command: "{{ ansible_playbook_python }} -c 'import passlib'"
+      register: passlib_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install python3-passlib
+      become: true
+      apt:
+        name: python3-passlib
+        state: present
+        update_cache: true
+      when: passlib_check.rc != 0
+
 - name: Create an user with sudo privilege
   hosts: all
   become: true

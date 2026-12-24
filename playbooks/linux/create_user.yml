@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# 사용자 계정 생성 + 비밀번호 없는 sudo + SSH key 생성
+# -----------------------------------------------------------------------------
+# 보통은 저장소 루트의 create_user.sh 로 실행한다. 직접 실행할 때는 user_id 와
+# password 를 반드시 extra var 로 넘긴다. (add_user.yml 의 프롬프트로 입력한
+# 값은 그 play 안에서만 유효해서 아래 play 로 전달되지 않는다)
+#
+#   ansible-playbook -i hosts playbooks/linux/create_user.yml -K -e @vars.yml
+# =============================================================================
+
+- name: Check required variables
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    # user_id 가 없으면 allow_sudo role 이 기본값(접속 사용자)에게 권한을 준다.
+    - name: Assert that user_id and password are given as extra vars
+      ansible.builtin.assert:
+        that:
+          - user_id is defined
+          - password is defined
+        fail_msg: "user_id 와 password 를 extra var(-e)로 지정하세요."
+        quiet: true
+
+- import_playbook: add_user.yml
+
+- name: Allow passwordless sudo and generate an SSH key
+  hosts: all
+  become: true
+
+  roles:
+    - role: allow_sudo
+
+    - role: generate_ssh_key
+      become_user: "{{ user_id }}"
+      vars:
+        user_home_dir: "/home/{{ user_id }}"
