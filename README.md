@@ -56,7 +56,7 @@ ansible-task <task-yml-file>
 ```
 ansible-playbook -i hosts playbooks/linux/samba/add_samba_client_share.yml -K -e samba_password=<passwd>
 ```
-- 접속 계정을 samba client로 등록하고, 그 홈 디렉토리를 `home`이라는 이름으로 공유한다.
+- 접속 계정을 samba client로 등록하고, 그 홈 디렉토리를 계정 이름으로 공유한다. (`-e share_name=<name>`으로 변경 가능)
 - 인벤토리에 `ansible_password`가 있으면 `samba_password`는 생략할 수 있다.
 - WSL이 아닌 호스트에서는 `install_basic_apps.yml`이 이 과정을 함께 수행한다.
 
@@ -72,6 +72,6 @@ sudo smbpasswd -a <user>
 ```
 ansible-playbook -i hosts playbooks/linux/samba/add_samba_share.yml -K -e share_name=<name> -e share_path=<path> -e samba_client=<user>
 ```
-- `share_name`: Publish할 디렉토리에 부여할 식별자. 이미 있는 이름을 쓰면 기존 공유 설정을 덮어쓴다. (기본값: `home`)
+- `share_name`: Publish할 디렉토리에 부여할 식별자. 이미 있는 이름을 쓰면 기존 공유 설정을 덮어쓴다. (기본값: 접속 계정의 이름)
 - `share_path`: 공개할 디렉토리 경로명. (기본값: 접속 계정의 홈 디렉토리)
 - `samba_client`: 공개된 디렉토리에 접속할 samba client id. (기본값: 접속 계정)

@@ -5,7 +5,7 @@
   vars:
     samba_client: "{{ ansible_user_id }}"
     samba_client_passwd: "{{ samba_password | default(ansible_password | default('')) }}"
-    share_name: home
+    share_name: "{{ ansible_user_id }}"
     share_path: "/home/{{ ansible_user_id }}"
 
   pre_tasks:

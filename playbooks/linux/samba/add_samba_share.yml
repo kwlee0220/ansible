@@ -3,7 +3,7 @@
   hosts: all
 
   vars:
-    share_name: home
+    share_name: "{{ ansible_user_id }}"
     share_path: "/home/{{ ansible_user_id }}"
     samba_client: "{{ ansible_user_id }}"
 
