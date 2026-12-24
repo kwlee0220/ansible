@@ -39,6 +39,16 @@
     #   role: ros_panda
 
   tasks:
+    # rdfp 의 Isaac 백엔드(panda_isaac.launch.py)가 쓰는 ROS 패키지.
+    # ROS apt 저장소는 위의 ros2 role 이 등록한다.
+    - name: Install ROS 2 packages for the rdfp Isaac backend
+      ansible.builtin.apt:
+        name:
+          - ros-humble-topic-based-ros2-control   # Isaac 용 ros2_control 하드웨어 플러그인
+          - ros-humble-simulation-interfaces      # Isaac sim_control 서비스 타입 (/scene/reset)
+        state: present
+      become: true
+
     - name: Configure RDFP in bashrc
       blockinfile:
         path: "{{ user_home_dir }}/.bashrc"
