@@ -15,8 +15,10 @@
 # 로 실행하지 말 것: sudo 가 비밀번호가 포함된 명령행을 로그에 남긴다.
 # 필요한 부분에서만 스크립트가 직접 sudo 를 호출한다.
 #
-# 실제 작업은 playbooks/linux/create_user.yml 과
-# playbooks/linux/samba/add_samba_client_share.yml 이 수행한다.
+# 실제 작업은 다음 playbook 과 role 을 차례로 실행해서 수행한다.
+#   - playbooks/linux/add_user.yml                       계정 생성
+#   - allow_sudo, generate_ssh_key role                  sudo 설정, SSH key 생성
+#   - playbooks/linux/samba/add_samba_client_share.yml   samba 공유 (--samba)
 # =============================================================================
 set -euo pipefail
 
@@ -100,10 +102,11 @@ cd "$(dirname "$(readlink -f "$0")")"
 as_root=()
 [[ $EUID -eq 0 ]] || as_root=(sudo)
 
-# 비밀번호가 ansible 프로세스의 명령행과 sudo 로그에 남지 않도록 임시 파일(0600)로
-# 넘긴다. !unsafe 는 비밀번호에 '{{' 가 있어도 템플릿으로 해석하지 않게 한다.
-vars_file="$(mktemp)"
-trap 'rm -f "$vars_file"' EXIT
+# 비밀번호가 ansible 프로세스의 명령행과 sudo 로그에 남지 않도록 임시 디렉토리(0700)의
+# 파일로 넘긴다. !unsafe 는 비밀번호에 '{{' 가 있어도 템플릿으로 해석하지 않게 한다.
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
+vars_file="$work_dir/vars.yml"
 printf '%s\0%s' "$user_id" "$passwd" | python3 -c '
 import json, sys
 user_id, password = sys.stdin.buffer.read().decode("utf-8").split("\0")
@@ -112,7 +115,22 @@ text = "user_id: {}\npassword: !unsafe {}\n".format(
 sys.stdout.buffer.write(text.encode("utf-8"))
 ' > "$vars_file"
 
-playbooks=(playbooks/linux/create_user.yml)
+# 새 계정에 적용할 role 들을 실행하는 play
+cat > "$work_dir/setup_account.yml" <<'PLAY'
+- name: Allow passwordless sudo and generate an SSH key
+  hosts: all
+  become: true
+
+  roles:
+    - role: allow_sudo
+
+    - role: generate_ssh_key
+      become_user: "{{ user_id }}"
+      vars:
+        user_home_dir: "/home/{{ user_id }}"
+PLAY
+
+playbooks=(playbooks/linux/add_user.yml "$work_dir/setup_account.yml")
 if $samba; then
     playbooks+=(playbooks/linux/samba/add_samba_client_share.yml)
     # 이 playbook 의 기본값은 접속 계정(여기서는 root) 기준이므로 모두 지정한다.
